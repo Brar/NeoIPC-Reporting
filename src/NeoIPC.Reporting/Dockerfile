@@ -371,15 +371,19 @@ USER $APP_UID
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
 # sanity build of the pull-request workflow proves it fails, on this stage, once a dependency is removed.
+#
+# The reports' page furniture (header logo, footer emblem, page number) is built with fancyhdr
+# on the article class. A render can only load what this stage installed — the runtime image's
+# minimal Perl (perl-base, no File::Find) cannot run tlmgr — so fancyhdr enters the list below.
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
     packages='anyfontsize babel babel-english babel-estonian babel-german \
         babel-greek babel-italian babel-spanish babel-turkish caption \
-        colorprofiles colortbl fontawesome5 footnotehyper koma-script latex-lab \
-        luamml luatexbase microtype multirow parskip pdfcol pdfmanagement placeins \
-        selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
-        xurl' && \
+        colorprofiles colortbl fancyhdr fontawesome5 footnotehyper koma-script \
+        latex-lab luamml luatexbase microtype multirow parskip pdfcol \
+        pdfmanagement placeins selnolig tagpdf tcolorbox tikzfill upquote \
+        wrapfig xurl' && \
     "$tlmgr" option repository https://texlive.info/tlnet-archive/${TINYTEX_TLNET_SNAPSHOT}/tlnet && \
     "$tlmgr" install $packages && \
     check-tex-packages "$tlmgr" $packages
