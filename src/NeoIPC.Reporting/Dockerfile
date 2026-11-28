@@ -378,6 +378,8 @@ USER $APP_UID
 # The reports' page furniture (header logo, footer emblem, page number) is built with fancyhdr
 # on the article class. A render can only load what this stage installed — the runtime image's
 # minimal Perl (perl-base, no File::Find) cannot run tlmgr — so fancyhdr enters the list below.
+# The reports source this image builds from still declares the KOMA-Script classes and lays
+# figures out with wrapfig, so koma-script and wrapfig stay installed for those renders.
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
