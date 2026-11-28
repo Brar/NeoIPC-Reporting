@@ -355,18 +355,21 @@ USER $APP_UID
 # self-terminates demanding `tlmgr update --self`; the dated archive stays inside the window tlmgr accepts,
 # so install just works — and being immutable it makes the installed package set reproducible build-to-build.
 # gnupg (added above) lets tlmgr verify the snapshot's signature rather than warning "gpg unavailable".
-# Archival PDF (PDF/A-4) support for the reports' `pdf-standard`, which Quarto emits as
-# \DocumentMetadata{pdfstandard={a-4}, xmp=true} on LuaLaTeX. Note there is no `tagging=on`: Quarto adds
-# that only for the standards that require tagged structure (a-2a, a-3a, ua-1, ua-2), and the reports
-# deliberately declare a-4 alone because KOMA-Script cannot produce tagged structure — see the tripwire in
-# ReportLogDrain.cs. The tagging-stack packages are still needed: \DocumentMetadata pulls them in whether or
-# not tagging is active, and they are what a tagging-capable class would later require. latex-lab provides
+# Archival PDF (PDF/A-4) support, and tagged-structure support for the accessibility standards a
+# declaration may include, for the reports' `pdf-standard`, which Quarto emits on LuaLaTeX as
+# \DocumentMetadata{pdfstandard={...}, xmp=true}: it adds `tagging=on` only for the standards that
+# require tagged structure (a-2a, a-3a, ua-2; it drops ua-1 as unsupported by LaTeX before that
+# check), so the reports' current a-4-only declarations compile without tagging. A class that
+# cannot tag under a UA standard leaves headings untagged; ReportLogDrain.cs turns that
+# KOMA-Script warning into an error at render time.
+# The tagging-stack packages are needed either way: \DocumentMetadata pulls them in whether or not
+# tagging is active. latex-lab provides
 # documentmetadata-support.ltx (without it: "No support files for \DocumentMetadata found"); pdfmanagement
 # (renamed from the now-empty pdfmanagement-testphase stub) provides pdfmanagement-init.sty; tagpdf the
-# low-level tag engine; luamml the math→MathML tagging (loaded only when tagging is active, so an a-4-only
-# compile logs "luamml has been disabled"); colorprofiles the ICC output intent PDF/A needs. ALL must be
-# present at build time — the runtime image's minimal Perl (perl-base, no File::Find) cannot run tlmgr, so
-# there is deliberately no render-time auto-install fallback.
+# low-level tag engine; luamml the math→MathML tagging (loaded only when tagging is active, so the
+# a-4-only compile logs "luamml has been disabled"); colorprofiles the ICC output intent PDF/A needs.
+# ALL must be present at build time — the runtime image's minimal Perl (perl-base, no File::Find)
+# cannot run tlmgr, so there is deliberately no render-time auto-install fallback.
 #
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
