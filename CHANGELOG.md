@@ -57,6 +57,14 @@ product's own changelog, and here only as the pin that carries it.
   by hand (`docker volume rm`), since `docker compose down -v` removes only the volumes the file
   names.
 
+### Removed
+
+- `sparseDataThreshold` is no longer a parameter of a Partner- or Reference-Report request: the two
+  parameters endpoints no longer offer it, and a report rendered from a request that still sends it
+  uses the threshold the report itself holds. The reports' sources in the Surveillance-Toolkit have
+  dropped the parameter as well; the service renders on a reports release carrying that change once
+  `pinned-sources.yml` names one.
+
 ### Fixed
 
 - The image build stops, naming the package, when a TeX package the reports need, or one of its
