@@ -54,9 +54,6 @@ public sealed partial record PartnerReportApiParameters : ReportRequestBase
     [RenderParameter("includeTestData")]
     public bool? IncludeTestData { get; init; }
 
-    [RenderParameter("sparseDataThreshold")]
-    public ushort? SparseDataThreshold { get; init; }
-
     [RenderParameter("includeConfidenceIntervals", Converter = typeof(ConfidenceIntervalConverter))]
     public ConfidenceIntervalMode? ConfidenceIntervals { get; init; }
 

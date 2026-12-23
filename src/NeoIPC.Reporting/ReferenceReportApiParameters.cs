@@ -58,9 +58,6 @@ public sealed partial record ReferenceReportApiParameters : ReportRequestBase
     [RenderParameter("defaultPatientFilter")]
     public bool? DefaultPatientFilter { get; init; }
 
-    [RenderParameter("sparseDataThreshold")]
-    public ushort? SparseDataThreshold { get; init; }
-
     [RenderParameter("includeConfidenceIntervals", Converter = typeof(ConfidenceIntervalConverter))]
     public ConfidenceIntervalMode? ConfidenceIntervals { get; init; }
 
