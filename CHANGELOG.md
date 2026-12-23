@@ -76,6 +76,13 @@ product's own changelog, and here only as the pin that carries it.
 - Quarto 1.11.9 bundles Deno 2.9.8, which rejects certificates from the compromised eMudhra and
   emSign certificate authorities in the HTTPS requests Quarto's commands make
   ([quarto-cli issue 15152](https://github.com/quarto-dev/quarto-cli/issues/15152)).
+- The service references YamlDotNet 18.1.2 in place of 18.1.0. That library computes the hash code
+  of its sequence and mapping nodes with unbounded recursion, so parsing a tiny YAML document that
+  carries a self-aliasing anchored sequence as a mapping key ends the process with an uncatchable
+  `StackOverflowException` ([GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h),
+  CVE-2026-142212). The service gives this library only the YAML files baked into the image from the
+  pinned Surveillance-Toolkit checkout — the Validation Report's string resources — and never what a
+  request carries, so nothing outside a deployment could reach the parser.
 
 ## [0.5.0] - 2026-10-09
 
