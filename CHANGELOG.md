@@ -56,6 +56,13 @@ product's own changelog, and here only as the pin that carries it.
   has to be seeded again; its previous volume, `neoipc-reporting_postgres`, stays until it is removed
   by hand (`docker volume rm`), since `docker compose down -v` removes only the volumes the file
   names.
+- The workspace-mode image installs `r-cran-pkgload` in place of `r-cran-devtools`. Both places that
+  read the editable `/neoipcr` in the image — the reports' loader, through `NEOIPCR_DEV_PATH`, and
+  the validation-exception check — read it with `pkgload::load_all`, so the image carried `devtools`
+  only as the owner of that call, while its dependencies pulled `testthat` and a development
+  toolchain (`pkgdown`, `roxygen2`, `profvis`) into an image that merely loads a package. The check
+  now pins `attach_testthat = FALSE` on its load, so that load never attaches `testthat` to the
+  search path, whether or not the image carries it, as the renders pin it.
 
 ### Removed
 

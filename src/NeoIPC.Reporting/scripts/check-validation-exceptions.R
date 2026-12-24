@@ -34,7 +34,14 @@ display_name <- get_arg("--name")
 # NEOIPCR_DEV_PATH names in a workspace image, else the installed package.
 dev_path <- Sys.getenv("NEOIPCR_DEV_PATH", unset = "")
 if (nzchar(dev_path)) {
-  suppressMessages(pkgload::load_all(dev_path, quiet = TRUE))
+  # attach_testthat = FALSE pins what this load brings with it: pkgload's
+  # default attaches testthat itself whenever the checkout holds a
+  # testthat harness and testthat is installed, and this check reads the
+  # package, it does not test it. The render pins the same flag, so
+  # testthat stays off the search path whether or not the image carries it.
+  suppressMessages(pkgload::load_all(
+    dev_path, quiet = TRUE, attach_testthat = FALSE
+  ))
 } else {
   suppressPackageStartupMessages(library(neoipcr))
 }

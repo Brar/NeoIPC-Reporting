@@ -128,7 +128,7 @@ Three neoipcr-source modes via `--build-arg NEOIPCR_SOURCE`:
 |------|-------------|------------------------------|
 | `github-branch` (default) | `pak::pkg_install("${NEOIPCR_REPO}@${NEOIPCR_BRANCH}")` | `NEOIPCR_REPO=NeoIPC/neoipcr`, `NEOIPCR_BRANCH=main` |
 | `github-tag`              | `pak::pkg_install("${NEOIPCR_REPO}@${NEOIPCR_TAG}")` | `NEOIPCR_REPO=…`, `NEOIPCR_TAG=vX.Y.Z` (required) |
-| `workspace`               | COPY from the named build context `neoipcr` to `/neoipcr`, install `devtools` | — |
+| `workspace`               | COPY from the named build context `neoipcr` to `/neoipcr`, install `pkgload` | — |
 
 The two axes are independent: pick any source mode for each, and any
 `*_REPO` / `*_BRANCH` / `*_TAG` value on the toolkit side is unrelated

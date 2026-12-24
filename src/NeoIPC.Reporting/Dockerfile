@@ -58,7 +58,7 @@ ARG REPORTS_TAG=
 #                     rationale (fork / feature-branch builds).
 #   github-tag      - pak-install ${NEOIPCR_REPO}@${NEOIPCR_TAG}.
 #   workspace       - COPY from the named build context "neoipcr" to /neoipcr
-#                     and install devtools (matches editable workspace mode).
+#                     and install pkgload (matches editable workspace mode).
 ARG NEOIPCR_SOURCE=github-branch
 ARG NEOIPCR_REPO=NeoIPC/neoipcr
 ARG NEOIPCR_BRANCH=main
@@ -305,15 +305,13 @@ RUN --mount=type=cache,target=/root/.cache/R \
 
 # Variant: workspace mode installs NOTHING in the builder. neoipcr itself is not
 # packaged here — the editable copy is COPYed into the final image at /neoipcr and
-# read at render time via NEOIPCR_DEV_PATH (load_neoipcr -> devtools::load_all).
-# devtools is installed in the FINAL workspace stage (base-neoipcr-workspace), not
-# here: an apt `r-cran-devtools` (r2u binary) lands in /usr/lib/R/site-library,
+# read at render time via NEOIPCR_DEV_PATH (load_neoipcr -> pkgload::load_all).
+# pkgload is installed in the FINAL workspace stage (base-neoipcr-workspace), not
+# here: an apt `r-cran-pkgload` (r2u binary) lands in /usr/lib/R/site-library,
 # which the final image inherits in place but does NOT copy from this builder
 # stage (it copies only /usr/local/lib/R/site-library), so a build-stage install
 # would never reach the image. Installing it directly in the final stage avoids
-# that — and uses the same proven r2u binary path as the rest of the R stack,
-# rather than pak (which could source-compile devtools' heavy system deps on a
-# brand-new Ubuntu when PPM lacks resolute binaries and the -dev headers are absent).
+# that — and uses the same proven r2u binary path as the rest of the R stack.
 FROM r-builder-base AS r-builder-workspace
 
 # Selector + library cleanup (drops doc/help/html/examples/demo, strips .so).
@@ -630,7 +628,7 @@ COPY --from=reports-builder /toolkit-output /toolkit
 # Bring whatever r-builder added on top of r-runtime into the final image: in the
 # github-branch / github-tag modes that is neoipcr (pak-installed into the builder's
 # site-library); in workspace mode r-builder adds nothing — neoipcr is the editable
-# /neoipcr copy and devtools is installed in base-neoipcr-workspace below. Most of the
+# /neoipcr copy and pkgload is installed in base-neoipcr-workspace below. Most of the
 # site-library is already populated from r-runtime; this COPY overlays those additions.
 COPY --from=r-builder /usr/local/lib/R/site-library /usr/local/lib/R/site-library
 COPY --from=quarto-downloader /opt/quarto /opt/quarto
@@ -667,17 +665,19 @@ EXPOSE 8080
 FROM base AS base-neoipcr-workspace
 ARG DEBIAN_FRONTEND=noninteractive
 USER root
-# devtools is needed only in workspace mode (load_neoipcr -> devtools::load_all of
-# the editable /neoipcr). Installed here, in the final image, as an r2u binary so it
-# lands in /usr/lib/R/site-library (on R's .libPaths) directly — the r2u apt repo is
-# already configured from the r-runtime stage. Doing it here (not in r-builder-workspace)
-# is deliberate: apt installs to /usr/lib, which the final image does NOT copy from the
-# builder, so a build-stage install would silently vanish.
+# pkgload is needed only in workspace mode: load_neoipcr and the validation-
+# exception check both load the editable /neoipcr with pkgload::load_all, and
+# pkgload is their only package to reach for it. Installed here, in the final
+# image, as an r2u binary so it lands in /usr/lib/R/site-library (on R's
+# .libPaths) directly — the r2u apt repo is already configured from the r-runtime
+# stage. Doing it here (not in r-builder-workspace) is deliberate: apt installs to
+# /usr/lib, which the final image does NOT copy from the builder, so a build-stage
+# install would silently vanish.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean && \
     apt-get -qq update && \
-    apt-get -qq install --no-install-recommends r-cran-devtools
+    apt-get -qq install --no-install-recommends r-cran-pkgload
 COPY --from=neoipcr --chown=0:0 . /neoipcr
 RUN chmod -R a-w /neoipcr
 USER $APP_UID
