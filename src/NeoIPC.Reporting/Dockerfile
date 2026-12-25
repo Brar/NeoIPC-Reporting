@@ -729,4 +729,8 @@ COPY --from=publish /app/publish .
 # MIT requires the copyright and permission notice to accompany every copy of the
 # software; a published image is a copy, so ship the licence inside it.
 COPY LICENSE /app/LICENSE
+# The same holds for the third-party packages that the published output's dependency
+# manifest lists: THIRD_PARTY_NOTICES.md carries their copyright and permission
+# notices, one entry per listed package, kept in step by a unit test.
+COPY THIRD_PARTY_NOTICES.md /app/THIRD_PARTY_NOTICES.md
 ENTRYPOINT ["dotnet", "NeoIPC.Reporting.dll"]
