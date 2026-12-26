@@ -25,7 +25,7 @@ public static class ReferenceDataEndpoints
         var items = new List<PublicReferenceDataMetadata>();
         foreach (var id in storage.EnumerateIds())
         {
-            var sidecar = ReadSidecar(storage, id);
+            var sidecar = storage.ReadSidecar(id);
             if (sidecar is not null)
                 items.Add(PublicReferenceDataMetadata.From(id, sidecar));
         }
@@ -38,7 +38,7 @@ public static class ReferenceDataEndpoints
         var items = new List<AdminReferenceDataMetadata>();
         foreach (var id in storage.EnumerateIds())
         {
-            var sidecar = ReadSidecar(storage, id);
+            var sidecar = storage.ReadSidecar(id);
             if (sidecar is not null)
                 items.Add(AdminReferenceDataMetadata.From(id, sidecar));
         }
@@ -55,7 +55,7 @@ public static class ReferenceDataEndpoints
             return ProblemDetailsHelper.NotFound(
                 ProblemCodes.ResourceNotFound, "Not found",
                 "The requested reference dataset does not exist.");
-        var sidecar = ReadSidecar(storage, id);
+        var sidecar = storage.ReadSidecar(id);
         var contentType = sidecar?.ContentType ?? "application/json";
         return Results.File(storage.DataPath(id), contentType: contentType);
     }
@@ -101,7 +101,7 @@ public static class ReferenceDataEndpoints
                 var existingPath = storage.DataPath(existingId);
                 if (!File.Exists(existingPath)) continue;
                 if (await ComputeContentHashAsync(existingPath, ct) != contentHash) continue;
-                var existing = ReadSidecar(storage, existingId);
+                var existing = storage.ReadSidecar(existingId);
                 return ProblemDetailsHelper.Conflict(
                     ProblemCodes.DuplicateReferenceData,
                     "Duplicate reference dataset",
@@ -112,23 +112,9 @@ public static class ReferenceDataEndpoints
             var id = FileStorage.GenerateId();
             var fileInfo = new FileInfo(stagedPath);
             var createdAt = DateTimeOffset.UtcNow;
-            var sidecar = new ReferenceDataSidecar
-            {
-                DisplayName = displayName ?? DefaultDisplayName(createdAt),
-                ContentType = "application/json",
-                SizeBytes = fileInfo.Length,
-                UploaderUserId = user.FindFirstValue(ClaimTypes.NameIdentifier),
-                CreatedAt = createdAt,
-                ReportingPeriodFrom = extraction.Metadata.ReportingPeriodFrom,
-                ReportingPeriodTo = extraction.Metadata.ReportingPeriodTo,
-                BirthWeightFrom = extraction.Metadata.BirthWeightFrom,
-                BirthWeightTo = extraction.Metadata.BirthWeightTo,
-                GestationalAgeFrom = extraction.Metadata.GestationalAgeFrom,
-                GestationalAgeTo = extraction.Metadata.GestationalAgeTo,
-                Countries = extraction.Metadata.Countries,
-                IncludeTestUnits = extraction.Metadata.IncludeTestUnits,
-                IncludeNonCorePatients = extraction.Metadata.IncludeNonCorePatients,
-            };
+            var sidecar = ReferenceDataSidecar.OfUpload(
+                displayName ?? DefaultDisplayName(createdAt), fileInfo.Length,
+                user.FindFirstValue(ClaimTypes.NameIdentifier), createdAt, extraction.Metadata);
 
             var sidecarJson = JsonSerializer.Serialize(sidecar);
             await storage.CommitAsync(id, stagedPath, sidecarJson, ct);
@@ -157,19 +143,6 @@ public static class ReferenceDataEndpoints
                 "The requested reference dataset does not exist.");
         storage.Delete(id);
         return Results.NoContent();
-    }
-
-    static ReferenceDataSidecar? ReadSidecar(ReferenceDataStorage storage, string id)
-    {
-        try
-        {
-            using var fs = File.OpenRead(storage.MetaPath(id));
-            return JsonSerializer.Deserialize<ReferenceDataSidecar>(fs);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
     }
 
     /// <summary>Uppercase-hex SHA-256 of a file's raw bytes, for duplicate detection.</summary>

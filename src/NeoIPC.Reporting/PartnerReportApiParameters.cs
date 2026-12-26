@@ -100,6 +100,21 @@ public sealed partial record PartnerReportApiParameters : ReportRequestBase
     [RenderParameter("includeSurgicalProcedureRateTable")]
     public bool? IncludeSurgicalProcedureRateTable { get; init; }
 
+    /// <summary>
+    /// Whether the report shows its table of surgical site infections per 100
+    /// procedures; the report shows it when this is absent.
+    /// </summary>
+    [RenderParameter("includeSsiRateTable")]
+    public bool? IncludeSsiRateTable { get; init; }
+
+    /// <summary>
+    /// Whether the surgical-site-infection rate table also shows the procedure
+    /// groups and their infection-risk strata; without that table it has no
+    /// effect.
+    /// </summary>
+    [RenderParameter("includeSsiRateGroupsAndStrata")]
+    public bool? IncludeSsiRateGroupsAndStrata { get; init; }
+
     [RenderParameter("includeResistantPathogenInfectionRateTable")]
     public bool? IncludeResistantPathogenInfectionRateTable { get; init; }
 

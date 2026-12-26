@@ -72,6 +72,8 @@ class PartnerReport
         [FromQuery] bool? includeRiskDensityRateTable,
         [FromQuery] bool? includeAntibioticUtilisationTable,
         [FromQuery] bool? includeSurgicalProcedureRateTable,
+        [FromQuery] bool? includeSsiRateTable,
+        [FromQuery] bool? includeSsiRateGroupsAndStrata,
         [FromQuery] bool? includeResistantPathogenInfectionRateTable,
         [FromQuery] bool? includeOrganismResistanceRateTable,
         [FromQuery] bool? includeAntibioticResistanceTestRateTable,
@@ -116,7 +118,10 @@ class PartnerReport
             includeIncidenceDensityTable, includeDeviceAssociatedIncidenceDensityTable,
             includeAgentPerInfectionRateTable, includeInfectiousAgentDetectionRateTable,
             includeRiskDensityRateTable, includeAntibioticUtilisationTable,
-            includeSurgicalProcedureRateTable, includeResistantPathogenInfectionRateTable,
+            includeSurgicalProcedureRateTable,
+            includeSsiRateTable: includeSsiRateTable,
+            includeSsiRateGroupsAndStrata: includeSsiRateGroupsAndStrata,
+            includeResistantPathogenInfectionRateTable,
             includeOrganismResistanceRateTable, includeAntibioticResistanceTestRateTable,
             includeSecondaryBsiRateTable);
 
@@ -146,6 +151,8 @@ class PartnerReport
         [FromQuery] bool? includeRiskDensityRateTable,
         [FromQuery] bool? includeAntibioticUtilisationTable,
         [FromQuery] bool? includeSurgicalProcedureRateTable,
+        [FromQuery] bool? includeSsiRateTable,
+        [FromQuery] bool? includeSsiRateGroupsAndStrata,
         [FromQuery] bool? includeResistantPathogenInfectionRateTable,
         [FromQuery] bool? includeOrganismResistanceRateTable,
         [FromQuery] bool? includeAntibioticResistanceTestRateTable,
@@ -199,7 +206,10 @@ class PartnerReport
             includeIncidenceDensityTable, includeDeviceAssociatedIncidenceDensityTable,
             includeAgentPerInfectionRateTable, includeInfectiousAgentDetectionRateTable,
             includeRiskDensityRateTable, includeAntibioticUtilisationTable,
-            includeSurgicalProcedureRateTable, includeResistantPathogenInfectionRateTable,
+            includeSurgicalProcedureRateTable,
+            includeSsiRateTable: includeSsiRateTable,
+            includeSsiRateGroupsAndStrata: includeSsiRateGroupsAndStrata,
+            includeResistantPathogenInfectionRateTable,
             includeOrganismResistanceRateTable, includeAntibioticResistanceTestRateTable,
             includeSecondaryBsiRateTable);
 
@@ -226,7 +236,9 @@ class PartnerReport
         bool? includeIncidenceDensityTable, bool? includeDeviceAssociatedIncidenceDensityTable,
         bool? includeAgentPerInfectionRateTable, bool? includeInfectiousAgentDetectionRateTable,
         bool? includeRiskDensityRateTable, bool? includeAntibioticUtilisationTable,
-        bool? includeSurgicalProcedureRateTable, bool? includeResistantPathogenInfectionRateTable,
+        bool? includeSurgicalProcedureRateTable,
+        bool? includeSsiRateTable, bool? includeSsiRateGroupsAndStrata,
+        bool? includeResistantPathogenInfectionRateTable,
         bool? includeOrganismResistanceRateTable, bool? includeAntibioticResistanceTestRateTable,
         bool? includeSecondaryBsiRateTable)
     {
@@ -260,6 +272,8 @@ class PartnerReport
             IncludeRiskDensityRateTable = includeRiskDensityRateTable,
             IncludeAntibioticUtilisationTable = includeAntibioticUtilisationTable,
             IncludeSurgicalProcedureRateTable = includeSurgicalProcedureRateTable,
+            IncludeSsiRateTable = includeSsiRateTable,
+            IncludeSsiRateGroupsAndStrata = includeSsiRateGroupsAndStrata,
             IncludeResistantPathogenInfectionRateTable = includeResistantPathogenInfectionRateTable,
             IncludeOrganismResistanceRateTable = includeOrganismResistanceRateTable,
             IncludeAntibioticResistanceTestRateTable = includeAntibioticResistanceTestRateTable,
@@ -361,7 +375,14 @@ class PartnerReport
         }
 
         var renderParameters = ResolveRenderParameters(
-            apiParameters, referenceDataStorage, validationExceptionStorage, dhis2Endpoint);
+            apiParameters, partnerDataBody is not null,
+            referenceDataStorage, validationExceptionStorage, dhis2Endpoint);
+
+        // The caller did not name this dataset, so the log does.
+        if (renderParameters.OverallReferenceDataFile is { } overallFile)
+            loggerFactory.CreateLogger<PartnerReport>().LogInformation(
+                "The Partner Report against reference dataset {ReferenceId} takes the network's design effects from {OverallId}.",
+                apiParameters.ReferenceDataFile, Path.GetFileNameWithoutExtension(overallFile));
 
         var quartoLanguages = registry.ForReport(QuartoPartnerReportProducer.ReportName);
 
@@ -417,8 +438,9 @@ class PartnerReport
         + "An uploaded partner dataset renders to text/html or application/pdf only; "
         + "the application/json dataset is produced by the online (GET) path.";
 
-    static PartnerReportRenderParameters ResolveRenderParameters(
+    internal static PartnerReportRenderParameters ResolveRenderParameters(
         PartnerReportApiParameters apiParameters,
+        bool isDataFileMode,
         ReferenceDataStorage referenceDataStorage,
         ValidationExceptionStorage validationExceptionStorage,
         Dhis2Endpoint dhis2Endpoint)
@@ -439,7 +461,17 @@ class PartnerReport
         };
 
         if (!string.IsNullOrEmpty(apiParameters.ReferenceDataFile))
+        {
             rp = rp with { ReferenceDataFile = referenceDataStorage.DataPath(apiParameters.ReferenceDataFile) };
+
+            // The dataset of a birth-weight class or gestational-age range holds
+            // no design effects of the network, without which the intervals of
+            // figures that few infants carry are wrong. The caller cannot name the
+            // overall dataset that has them, so it is found here. The figures of an
+            // uploaded partner dataset are calculated already and take none.
+            if (!isDataFileMode && referenceDataStorage.FindOverall(apiParameters.ReferenceDataFile) is { } overall)
+                rp = rp with { OverallReferenceDataFile = referenceDataStorage.DataPath(overall) };
+        }
 
         // The validation-exception file is a single admin-managed resource,
         // auto-applied to every render when present.

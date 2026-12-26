@@ -369,6 +369,10 @@ USER $APP_UID
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
 # sanity build of the pull-request workflow proves it fails, on this stage, once a dependency is removed.
+#
+# The archive drops single downloads, so what the check finds missing is installed a second time after a pause:
+# tlmgr expands the requested packages' dependencies on every run and installs those that are not there. The second
+# check decides.
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
@@ -380,7 +384,8 @@ RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
         xurl' && \
     "$tlmgr" option repository https://texlive.info/tlnet-archive/${TINYTEX_TLNET_SNAPSHOT}/tlnet && \
     "$tlmgr" install $packages && \
-    check-tex-packages "$tlmgr" $packages
+    { check-tex-packages "$tlmgr" $packages || \
+        { sleep 30 && "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; }; }
 
 # ----------------------------------------------------------------------------
 # Stage: Quarto (only the linux-amd64 binaries we need).

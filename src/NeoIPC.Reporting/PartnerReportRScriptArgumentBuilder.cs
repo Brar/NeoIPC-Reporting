@@ -38,6 +38,12 @@ public static class PartnerReportRScriptArgumentBuilder
             yield return p.ReferenceDataFile;
         }
 
+        if (p.OverallReferenceDataFile is not null)
+        {
+            yield return "--overallReferenceDataFile";
+            yield return p.OverallReferenceDataFile;
+        }
+
         if (p.ReportingPeriodFrom.HasValue)
         {
             yield return "--reportingPeriodFrom";

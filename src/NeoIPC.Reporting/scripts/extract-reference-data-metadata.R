@@ -60,12 +60,47 @@ if (!is.null(metadata$dataset_options$country_filter)) {
     I(as.character(metadata$dataset_options$country_filter))
 }
 
-# calculated is a UTC instant; emit an explicit Z so .NET binds it unambiguously.
-# jsonlite's POSIXt = "ISO8601" is offset-less, so .NET would otherwise reinterpret
-# it in the container's local time zone.
+# calculated and data_up_to are UTC instants; emit an explicit Z so .NET binds them
+# unambiguously. jsonlite's POSIXt = "ISO8601" is offset-less, so .NET would otherwise
+# reinterpret them in the container's local time zone. data_up_to is DHIS2's own time at the
+# import, which the datasets of one import share, so it keeps its milliseconds.
 if (!is.null(metadata$calculated)) {
   metadata$calculated <- format(metadata$calculated, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 }
+if (!is.null(metadata$data_up_to)) {
+  metadata$data_up_to <- format(metadata$data_up_to, "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
+}
+
+# The dataset of a birth-weight class or gestational-age range names the tables its report
+# does not print and holds NULL for them. A table that a dataset does not name at all, since
+# it was written before that table existed, is not one it leaves out in this sense.
+is_table <- endsWith(names(dataset), "_table")
+metadata$lacks_tables <- any(vapply(dataset[is_table], is.null, logical(1)))
+
+# Every setting that the dataset records but its birth-weight and gestational-age limits, as
+# one string in which two datasets of one edition agree: by it the service finds the overall
+# dataset that belongs to a class's or range's. A dataset gets none where it cannot serve as
+# one or have one: without a recorded sparse-data threshold, with an open reporting period,
+# with a selection of departments or trials, which neoipcr records without naming them, and
+# as the unwithheld twin of a published dataset, which it refuses as a reference.
+# Agreement does not prove the same patients: neoipcr records of a list of validation
+# exceptions only that one was applied, and nothing in the settings tells one import from
+# another. data_up_to does, so the service prefers the dataset of the same import.
+metadata$comparable_settings <- local({
+  settings <- unclass(metadata$dataset_options)
+  comparable <- !is.null(metadata$sparse_threshold) &&
+    !is.null(settings$surveillance_end_from) && !is.null(settings$surveillance_end_to) &&
+    length(settings$department_filter) == 0L && length(settings$trial_filter) == 0L &&
+    !identical(metadata$edition_withholding, "unwithheld")
+  if (!comparable) return(NULL)
+  limits <- c("birth_weight_from", "birth_weight_to", "gestational_age_from", "gestational_age_to")
+  settings <- settings[setdiff(names(settings), limits)]
+  settings$country_filter <- I(sort(unique(as.character(settings$country_filter)), method = "radix"))
+  settings$sparse_threshold <- metadata$sparse_threshold
+  settings <- settings[order(names(settings), method = "radix")]
+  as.character(jsonlite::toJSON(settings, auto_unbox = TRUE,
+    null = "null", na = "null", Date = "ISO8601", POSIXt = "ISO8601"))
+})
 
 # No force: the dataset_options' neoipcr_dhis2_dsopt class inherits "list" (see
 # the header note), so jsonlite serialises it as its underlying list without a

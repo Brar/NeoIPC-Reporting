@@ -17,6 +17,11 @@ product's own changelog, and here only as the pin that carries it.
 
 ### Added
 
+- `GET` and `POST /partner-report` and `GET /reference-report` take two parameters for the table of
+  surgical site infections per 100 procedures: `includeSsiRateTable`, whether the report shows it, which
+  it does by default, and `includeSsiRateGroupsAndStrata`, whether the table adds the procedure groups
+  and their infection-risk strata, which it does not by default. The Surveillance-Toolkit's reports know
+  both from their next release on; earlier reports fail a request that sends one.
 - The image installs `pdflscape`, which the Surveillance-Toolkit's reports load from their next release
   on to set their widest infectious-agent table on a landscape page. Without it, a PDF render of those
   reports fails, since the image installs no TeX package at render time.
@@ -29,6 +34,27 @@ product's own changelog, and here only as the pin that carries it.
 
 ### Changed
 
+- `GET /reference-report` prints for a birth-weight class or gestational-age range only the tables and
+  figures that the reports' preset for such a group, `class-range-edition`, and their defaults show,
+  whatever the request asks for. neoipcr leaves the tables that such a report does not print out of the
+  group's dataset, all but the summary of the validation, and the report would stop at the first of them.
+  A table or figure that the request switches off stays off. This holds for a stored dataset that lacks
+  tables and for a live report with a birth-weight or gestational-age limit; earlier versions of neoipcr
+  left no table out of a class's dataset, and for one of theirs the request decides as before.
+- `GET /partner-report` against the reference dataset of a birth-weight class or gestational-age range
+  also hands the report the overall reference dataset, from which it takes the network's design effects
+  for the confidence intervals of figures that few infants carry. Among the stored datasets over all
+  infants that record the same settings, the reporting period, the countries, and the sparse-data
+  threshold among them, the service takes the one from the same import, or else the newest, and logs
+  which; without one the report is made as before.
+- An upload to `POST /admin/reference-data` records whether the dataset lacks tables, a digest of its
+  settings, and the time of its import, by which the two changes above treat stored datasets. A dataset
+  that was uploaded to an earlier version of this service records none of them: one of a birth-weight
+  class or gestational-age range that lacks tables has to be deleted and uploaded again, and so has the
+  overall dataset that belongs to it.
+- The parameters endpoint of the Partner Report states `true` as the default of
+  `includeAntibioticUtilisationTable` and `includeSecondaryBsiRateTable`, as the reports' next release
+  has it; both were `false`.
 - The image runs Quarto 1.11.9 in place of 1.10.18; both bundle Pandoc 3.10. Three of the changes in
   [Quarto's changelog](https://github.com/quarto-dev/quarto-cli/blob/v1.11.9/news/changelog-1.11.md)
   bear on the reports. Quarto's LaTeX template defines `\komascript_documentmetadata_test:` when
@@ -82,7 +108,8 @@ product's own changelog, and here only as the pin that carries it.
 
 - The image build stops, naming the package, when a TeX package the reports need, or one of its
   dependencies, is not installed. `tlmgr install` reports success when installing a package fails, as
-  when its download breaks off, so such a build passed and its image rendered no PDF.
+  when its download breaks off, so such a build passed and its image rendered no PDF. The build first
+  installs what is missing a second time, after a pause of 30 seconds.
 
 ### Security
 

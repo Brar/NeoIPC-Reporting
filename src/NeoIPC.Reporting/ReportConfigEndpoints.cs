@@ -32,9 +32,7 @@ public static class ReportConfigEndpoints
     /// </remarks>
     public static IResult Presets(string reportName, IOptions<ReportingOptions> options)
     {
-        // reportName is a fixed compile-time constant (the producer's
-        // ReportName), never user input — no path-traversal surface.
-        var path = Path.Combine(options.Value.ReportsSourceDir, reportName, "presets.json");
+        var path = PresetsPath(options.Value.ReportsSourceDir, reportName);
         if (!File.Exists(path))
             return Results.Problem(statusCode: StatusCodes.Status404NotFound,
                 title: "No presets",
@@ -49,6 +47,12 @@ public static class ReportConfigEndpoints
 
         return Results.Text(presets.GetRawText(), "application/json");
     }
+
+    /// <summary>The presets file that a report's sources ship.</summary>
+    // reportName is a fixed compile-time constant (the producer's ReportName),
+    // never user input — no path-traversal surface.
+    internal static string PresetsPath(string reportsSourceDir, string reportName) =>
+        Path.Combine(reportsSourceDir, reportName, "presets.json");
 
     /// <summary>
     /// Returns the locale tags <paramref name="reportName"/> offers in its

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using NeoIPC.Reporting;
 using NUnit.Framework;
 
@@ -33,6 +34,88 @@ public class RenderParameterSurfaceTests
                 Has.None.EqualTo("sparseDataThreshold"));
         });
     }
+
+    [Test]
+    public void TheCaller_IsOfferedTheSsiRateFlags()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var (report, schema) in new[]
+                     {
+                         ("Partner Report", PartnerReportApiParameters.Schema),
+                         ("Reference Report", ReferenceReportApiParameters.Schema),
+                     })
+            {
+                var defaults = schema.ToDictionary(field => field.Name, field => (field.Type, field.Default));
+                Assert.That(defaults, Contains.Key("includeSsiRateTable").WithValue(("logical", "true")), report);
+                Assert.That(defaults, Contains.Key("includeSsiRateGroupsAndStrata").WithValue(("logical", "false")), report);
+            }
+        });
+    }
+
+    // The two flags get opposite values, so that one handed on in place of the
+    // other shows.
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void TheSsiRateFlags_ReachQuarto_EachUnderItsOwnName(bool table, bool groupsAndStrata)
+    {
+        var partner = PartnerReportQuartoArgumentBuilder.Build(new PartnerReportApiParameters
+        {
+            SessionId = "test-session",
+            AcceptHeaders = [],
+            AcceptLanguageHeaders = [],
+            IncludeSsiRateTable = table,
+            IncludeSsiRateGroupsAndStrata = groupsAndStrata,
+        }.MapTo());
+        var reference = ReferenceReportQuartoArgumentBuilder.Build(new ReferenceReportApiParameters
+        {
+            SessionId = "test-session",
+            AcceptHeaders = [],
+            AcceptLanguageHeaders = [],
+            IncludeSsiRateTable = table,
+            IncludeSsiRateGroupsAndStrata = groupsAndStrata,
+        }.MapTo());
+
+        string[] expected =
+        [
+            $"includeSsiRateTable:{(table ? "true" : "false")}",
+            $"includeSsiRateGroupsAndStrata:{(groupsAndStrata ? "true" : "false")}",
+        ];
+        Assert.Multiple(() =>
+        {
+            Assert.That(expected, Is.SubsetOf(partner), "Partner Report");
+            Assert.That(expected, Is.SubsetOf(reference), "Reference Report");
+        });
+    }
+
+    // A parameter that the parameters endpoint lists and the report's own
+    // endpoint does not bind would be ignored without a word: the caller's
+    // choice is lost under a 200.
+    [Test]
+    public void EveryParameterOffered_IsReadFromTheQuery()
+    {
+        // The dataset in the body of a POST fixes these.
+        string[] fixedByTheUpload =
+        [
+            "reportingPeriodFrom", "reportingPeriodTo", "birthWeightFrom", "birthWeightTo",
+            "gestationalAgeFrom", "gestationalAgeTo", "includeNonCorePatients", "includeTestData",
+        ];
+        var partner = PartnerReportApiParameters.Schema.Select(field => field.Name).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(partner, Is.SubsetOf(QueryNamesOf(PartnerReport.Get)), "GET /partner-report");
+            Assert.That(partner.Except(fixedByTheUpload),
+                Is.SubsetOf(QueryNamesOf(PartnerReport.Post)), "POST /partner-report");
+            Assert.That(ReferenceReportApiParameters.Schema.Select(field => field.Name),
+                Is.SubsetOf(QueryNamesOf(ReferenceReport.Get)), "GET /reference-report");
+        });
+    }
+
+    private static IEnumerable<string> QueryNamesOf(Delegate endpoint)
+        => endpoint.Method.GetParameters()
+            .Where(parameter => parameter.IsDefined(typeof(FromQueryAttribute), inherit: false))
+            .Select(parameter => parameter.Name!);
 
     private static IEnumerable<string> RenderQmdNamesOf<T>()
         => typeof(T).GetProperties()

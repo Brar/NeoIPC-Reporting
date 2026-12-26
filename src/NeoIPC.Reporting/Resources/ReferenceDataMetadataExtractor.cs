@@ -90,22 +90,9 @@ public sealed class ReferenceDataMetadataExtractor
             }
 
             await using var fs = File.OpenRead(outPath);
-            var extracted = await JsonSerializer.DeserializeAsync<ExtractedRoot>(fs, cancellationToken: ct);
-            if (extracted is null)
-                return ReferenceDataExtractionResult.Failed("Empty metadata output.");
-
-            var ds = extracted.DatasetOptions;
-            return ReferenceDataExtractionResult.Ok(new ExtractedReferenceDataMetadata(
-                ReportingPeriodFrom: ds?.SurveillanceEndFrom,
-                ReportingPeriodTo: ds?.SurveillanceEndTo,
-                BirthWeightFrom: ds?.BirthWeightFrom,
-                BirthWeightTo: ds?.BirthWeightTo,
-                GestationalAgeFrom: ds?.GestationalAgeFrom,
-                GestationalAgeTo: ds?.GestationalAgeTo,
-                Countries: ds?.CountryFilter,
-                IncludeTestUnits: ds?.IncludeTestData ?? false,
-                IncludeNonCorePatients: ds?.IncludeIneligiblePatients ?? false,
-                Calculated: extracted.Calculated));
+            return await ReadScriptOutputAsync(fs, ct) is { } metadata
+                ? ReferenceDataExtractionResult.Ok(metadata)
+                : ReferenceDataExtractionResult.Failed("Empty metadata output.");
         }
         finally
         {
@@ -113,11 +100,41 @@ public sealed class ReferenceDataMetadataExtractor
         }
     }
 
+    /// <summary>
+    /// Projects the JSON that the extraction script writes, or returns
+    /// <c>null</c> where it holds nothing.
+    /// </summary>
+    internal static async Task<ExtractedReferenceDataMetadata?> ReadScriptOutputAsync(
+        Stream json, CancellationToken ct)
+    {
+        var extracted = await JsonSerializer.DeserializeAsync<ExtractedRoot>(json, cancellationToken: ct);
+        if (extracted is null) return null;
+
+        var ds = extracted.DatasetOptions;
+        return new ExtractedReferenceDataMetadata(
+            ReportingPeriodFrom: ds?.SurveillanceEndFrom,
+            ReportingPeriodTo: ds?.SurveillanceEndTo,
+            BirthWeightFrom: ds?.BirthWeightFrom,
+            BirthWeightTo: ds?.BirthWeightTo,
+            GestationalAgeFrom: ds?.GestationalAgeFrom,
+            GestationalAgeTo: ds?.GestationalAgeTo,
+            Countries: ds?.CountryFilter,
+            IncludeTestUnits: ds?.IncludeTestData ?? false,
+            IncludeNonCorePatients: ds?.IncludeIneligiblePatients ?? false,
+            LacksTables: extracted.LacksTables ?? false,
+            ComparableSettings: extracted.ComparableSettings,
+            DataUpTo: extracted.DataUpTo,
+            Calculated: extracted.Calculated);
+    }
+
     string ResolveScriptPath() =>
         Path.Combine(_env.ContentRootPath, "scripts", "extract-reference-data-metadata.R");
 
     sealed record ExtractedRoot(
         [property: JsonPropertyName("calculated")] DateTimeOffset? Calculated,
+        [property: JsonPropertyName("lacks_tables")] bool? LacksTables,
+        [property: JsonPropertyName("comparable_settings")] string? ComparableSettings,
+        [property: JsonPropertyName("data_up_to")] DateTimeOffset? DataUpTo,
         [property: JsonPropertyName("dataset_options")] ExtractedDatasetOptions? DatasetOptions);
 
     sealed record ExtractedDatasetOptions(
@@ -149,6 +166,9 @@ public sealed record ExtractedReferenceDataMetadata(
     string[]? Countries,
     bool IncludeTestUnits,
     bool IncludeNonCorePatients,
+    bool LacksTables,
+    string? ComparableSettings,
+    DateTimeOffset? DataUpTo,
     DateTimeOffset? Calculated);
 
 /// <summary>

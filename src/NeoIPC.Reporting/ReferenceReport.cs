@@ -33,10 +33,13 @@ namespace NeoIPC.Reporting;
 /// integration tests' placeholder sessions. The single admin-uploaded
 /// validation-exception file (if any) is folded in automatically. Each
 /// content figure/table is an explicit <c>includeX</c> render flag; the
-/// app maps presets onto them client-side. Section-text inclusion is
-/// governed solely by <c>includeIntroductionTexts</c> /
-/// <c>includeMethodsTexts</c>. The Quarto profile is derived server-side
-/// from locale + output format and is not part of the API surface.
+/// app maps presets onto them client-side. The report of a birth-weight
+/// class or gestational-age range prints only what its dataset holds,
+/// whatever the flags ask for (<see cref="ClassAndRangeLayout"/>).
+/// Section-text inclusion is governed solely by
+/// <c>includeIntroductionTexts</c> / <c>includeMethodsTexts</c>. The Quarto
+/// profile is derived server-side from locale + output format and is not
+/// part of the API surface.
 /// </remarks>
 class ReferenceReport
 {
@@ -66,6 +69,8 @@ class ReferenceReport
         [FromQuery] bool? includeRiskDensityRateTable,
         [FromQuery] bool? includeAntibioticUtilisationTable,
         [FromQuery] bool? includeSurgicalProcedureRateTable,
+        [FromQuery] bool? includeSsiRateTable,
+        [FromQuery] bool? includeSsiRateGroupsAndStrata,
         [FromQuery] bool? includeResistantPathogenInfectionRateTable,
         [FromQuery] bool? includeOrganismResistanceRateTable,
         [FromQuery] bool? includeAntibioticResistanceTestRateTable,
@@ -207,6 +212,8 @@ class ReferenceReport
             IncludeRiskDensityRateTable = includeRiskDensityRateTable,
             IncludeAntibioticUtilisationTable = includeAntibioticUtilisationTable,
             IncludeSurgicalProcedureRateTable = includeSurgicalProcedureRateTable,
+            IncludeSsiRateTable = includeSsiRateTable,
+            IncludeSsiRateGroupsAndStrata = includeSsiRateGroupsAndStrata,
             IncludeResistantPathogenInfectionRateTable = includeResistantPathogenInfectionRateTable,
             IncludeOrganismResistanceRateTable = includeOrganismResistanceRateTable,
             IncludeAntibioticResistanceTestRateTable = includeAntibioticResistanceTestRateTable,
@@ -214,7 +221,7 @@ class ReferenceReport
         };
 
         var renderParameters = ResolveRenderParameters(
-            apiParameters, referenceDataStorage, validationExceptionStorage, dhis2Endpoint);
+            apiParameters, options.Value, referenceDataStorage, validationExceptionStorage, dhis2Endpoint);
 
         var quartoLanguages = registry.ForReport(QuartoReferenceReportProducer.ReportName);
 
@@ -281,12 +288,28 @@ class ReferenceReport
         return rejected;
     }
 
-    static ReferenceReportRenderParameters ResolveRenderParameters(
+    // A live report of a class or range is calculated by the image's own neoipcr,
+    // which leaves tables out for every bound. A stored dataset says for itself
+    // whether it lacks any.
+    // NEOIPC-PERMANENT(dataset-format): neoipcr up to v0.0.0.9008 left no table
+    // out of a class's dataset. Deciding by the bound alone would take tables
+    // from its report that it can print.
+    static bool LacksTables(ReferenceReportApiParameters parameters, ReferenceDataStorage storage) =>
+        string.IsNullOrEmpty(parameters.ReferenceDataId)
+            ? parameters.BirthWeightFrom is not null || parameters.BirthWeightTo is not null
+                || parameters.GestationalAgeFrom is not null || parameters.GestationalAgeTo is not null
+            : storage.ReadSidecar(parameters.ReferenceDataId) is { HasCohortBound: true, LacksTables: true };
+
+    internal static ReferenceReportRenderParameters ResolveRenderParameters(
         ReferenceReportApiParameters apiParameters,
+        ReportingOptions options,
         ReferenceDataStorage referenceDataStorage,
         ValidationExceptionStorage validationExceptionStorage,
         Dhis2Endpoint dhis2Endpoint)
     {
+        if (LacksTables(apiParameters, referenceDataStorage))
+            apiParameters = ClassAndRangeLayout.Apply(apiParameters, options.ReportsSourceDir);
+
         var rp = apiParameters.MapTo();
 
         // The dhis2* params are server-side overrides (not in the API surface).
