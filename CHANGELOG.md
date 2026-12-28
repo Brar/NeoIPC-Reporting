@@ -22,9 +22,6 @@ product's own changelog, and here only as the pin that carries it.
   it does by default, and `includeSsiRateGroupsAndStrata`, whether the table adds the procedure groups
   and their infection-risk strata, which it does not by default. The Surveillance-Toolkit's reports know
   both from their next release on; earlier reports fail a request that sends one.
-- The image installs `pdflscape`, which the Surveillance-Toolkit's reports load from their next release
-  on to set their widest infectious-agent table on a landscape page. Without it, a PDF render of those
-  reports fails, since the image installs no TeX package at render time.
 - The image ships `THIRD_PARTY_NOTICES.md` beside the service, carrying the licence text of every
   package that the published output's dependency manifest lists; MIT asks the copyright and
   permission notice to accompany every copy of the software, and a published image is a copy. A unit
