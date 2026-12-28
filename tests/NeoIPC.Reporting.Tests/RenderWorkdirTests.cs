@@ -91,6 +91,31 @@ public class RenderWorkdirTests
     }
 
     [Test]
+    public async Task TheFilesBesideTheReports_AreWithinTheReportsReach()
+    {
+        string[] shared = ["common.yaml", "VERSION", "CHANGELOG.md"];
+        foreach (var name in shared)
+            File.WriteAllText(Path.Combine(_root, "toolkit", "reports", name), $"the source's {name}");
+
+        QuartoValidationReportProducer producer;
+        try
+        {
+            producer = Producer();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Assert.Ignore($"This platform does not let the service create a symbolic link: {e.Message}");
+            return;
+        }
+
+        await using (producer)
+        {
+            Assert.That(shared.Select(name => File.ReadAllText(WorkdirPath("..", name))),
+                Is.EqualTo(shared.Select(name => $"the source's {name}")));
+        }
+    }
+
+    [Test]
     public async Task TheWorkdir_IsRemovedOnDispose_AndTheSourcesStay()
     {
         var producer = Producer();

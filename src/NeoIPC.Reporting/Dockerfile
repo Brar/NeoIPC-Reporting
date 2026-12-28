@@ -152,6 +152,8 @@ RUN pwsh -NoProfile -File ./scripts/Invoke-Localization.ps1 -Update -NonInteract
 # Strip step. Keep what the runtime actually needs:
 #   /toolkit-output/glossary*.yaml         (matches ../../glossary*.yaml reach)
 #   /toolkit-output/reports/<top-level>    (common.yaml, common.<lang>.yaml)
+#   /toolkit-output/reports/{VERSION,CHANGELOG.md}   (from which a report can
+#                                           tell the release it comes from)
 #   /toolkit-output/reports/{common,filters,logos}/  (shared sibling dirs)
 #   /toolkit-output/reports/<Report>/      (one dir per report — both the
 #                                           Quarto QMD set and the
@@ -159,7 +161,8 @@ RUN pwsh -NoProfile -File ./scripts/Invoke-Localization.ps1 -Update -NonInteract
 # Drop everything else (PO sources, scripts/, tools/po4a/, doc/, metadata/,
 # tests, sample-data, READMEs, .git*). The "if [ ... ]; then ... fi" form
 # returns 0 when the condition is false, so the for loops complete with
-# exit 0 even when some entries don't match.
+# exit 0 even when some entries don't match. VERSION and CHANGELOG.md are
+# copied without it: a build whose toolkit lacks one of them fails here.
 RUN set -eu; \
     mkdir -p /toolkit-output/reports; \
     for f in glossary*.yaml; do \
@@ -168,6 +171,7 @@ RUN set -eu; \
     for f in reports/common*.yaml; do \
         if [ -e "$f" ]; then cp "$f" /toolkit-output/reports/; fi; \
     done; \
+    cp reports/VERSION reports/CHANGELOG.md /toolkit-output/reports/; \
     for dir in reports/common reports/filters reports/logos; do \
         if [ -d "$dir" ]; then cp -r "$dir" /toolkit-output/reports/; fi; \
     done; \
@@ -626,6 +630,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 #     glossary*.yaml
 #     reports/
 #       common*.yaml
+#       VERSION, CHANGELOG.md        (the reports' release)
 #       common/, filters/, logos/    (shared sibling dirs)
 #       <Report>/                    (one dir per report)
 COPY --from=reports-builder /toolkit-output /toolkit

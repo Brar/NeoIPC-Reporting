@@ -31,6 +31,8 @@ product's own changelog, and here only as the pin that carries it.
   test fails the build whose published output lists a package with no entry in that file, names a
   package that no longer ships, or gives one package two entries, and the same test holds the
   image's own build stage to copying the file into the image.
+- The image carries the reports' `VERSION` and `CHANGELOG.md` beside them, in `/toolkit/reports`, so that a
+  report can tell the release it comes from.
 
 ### Changed
 
