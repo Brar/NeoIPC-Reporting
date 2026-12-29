@@ -51,6 +51,8 @@ static class ClassAndRangeLayout
                 Keep(nameof(parameters.IncludeAgentPerInfectionRateTable), parameters.IncludeAgentPerInfectionRateTable),
             IncludeInfectiousAgentDetectionRateTable =
                 Keep(nameof(parameters.IncludeInfectiousAgentDetectionRateTable), parameters.IncludeInfectiousAgentDetectionRateTable),
+            IncludeInfectiousAgentSpeciesTable =
+                Keep(nameof(parameters.IncludeInfectiousAgentSpeciesTable), parameters.IncludeInfectiousAgentSpeciesTable),
             IncludeRiskDensityRateTable =
                 Keep(nameof(parameters.IncludeRiskDensityRateTable), parameters.IncludeRiskDensityRateTable),
             IncludeAntibioticUtilisationTable =

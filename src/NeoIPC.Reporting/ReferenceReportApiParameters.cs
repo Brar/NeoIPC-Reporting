@@ -98,6 +98,13 @@ public sealed partial record ReferenceReportApiParameters : ReportRequestBase
     [RenderParameter("includeInfectiousAgentDetectionRateTable")]
     public bool? IncludeInfectiousAgentDetectionRateTable { get; init; }
 
+    /// <summary>
+    /// Whether the report shows its table of the infectious agents at every
+    /// rank down to the species; the report leaves it out when this is absent.
+    /// </summary>
+    [RenderParameter("includeInfectiousAgentSpeciesTable")]
+    public bool? IncludeInfectiousAgentSpeciesTable { get; init; }
+
     [RenderParameter("includeAntibioticResistanceTestRateTable")]
     public bool? IncludeAntibioticResistanceTestRateTable { get; init; }
 

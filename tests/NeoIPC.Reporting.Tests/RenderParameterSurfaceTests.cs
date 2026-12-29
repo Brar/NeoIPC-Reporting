@@ -88,6 +88,51 @@ public class RenderParameterSurfaceTests
         });
     }
 
+    [Test]
+    public void TheCaller_IsOfferedTheSpeciesTable_SwitchedOff()
+    {
+        const string name = "includeInfectiousAgentSpeciesTable";
+        Assert.Multiple(() =>
+        {
+            foreach (var (report, schema) in new[]
+                     {
+                         ("Partner Report", PartnerReportApiParameters.Schema),
+                         ("Reference Report", ReferenceReportApiParameters.Schema),
+                     })
+            {
+                Assert.That(schema.ToDictionary(field => field.Name, field => (field.Type, field.Default)),
+                    Contains.Key(name).WithValue(("logical", "false")), report);
+            }
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TheSpeciesTablesSwitch_ReachesQuarto(bool shown)
+    {
+        var partner = PartnerReportQuartoArgumentBuilder.Build(new PartnerReportApiParameters
+        {
+            SessionId = "test-session",
+            AcceptHeaders = [],
+            AcceptLanguageHeaders = [],
+            IncludeInfectiousAgentSpeciesTable = shown,
+        }.MapTo());
+        var reference = ReferenceReportQuartoArgumentBuilder.Build(new ReferenceReportApiParameters
+        {
+            SessionId = "test-session",
+            AcceptHeaders = [],
+            AcceptLanguageHeaders = [],
+            IncludeInfectiousAgentSpeciesTable = shown,
+        }.MapTo());
+
+        var expected = $"includeInfectiousAgentSpeciesTable:{(shown ? "true" : "false")}";
+        Assert.Multiple(() =>
+        {
+            Assert.That(partner, Has.Some.EqualTo(expected), "Partner Report");
+            Assert.That(reference, Has.Some.EqualTo(expected), "Reference Report");
+        });
+    }
+
     // A parameter that the parameters endpoint lists and the report's own
     // endpoint does not bind would be ignored without a word: the caller's
     // choice is lost under a 200.
