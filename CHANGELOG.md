@@ -15,13 +15,20 @@ product's own changelog, and here only as the pin that carries it.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+- The image bakes the reports at `reports-v0.4.0-alpha` and neoipcr at `v0.0.0.9009`, in place of
+  `reports-v0.3.0-alpha` and `v0.0.0.9008`. What those carry is in their own changelogs. The Partner
+  Report compares nothing with a reference dataset that an earlier neoipcr calculated, and its tables
+  say so, so the stored reference datasets have to be calculated again with this neoipcr and uploaded
+  after the service is updated.
+
 ### Added
 
 - `GET` and `POST /partner-report` and `GET /reference-report` take two parameters for the table of
   surgical site infections per 100 procedures: `includeSsiRateTable`, whether the report shows it, which
   it does by default, and `includeSsiRateGroupsAndStrata`, whether the table adds the procedure groups
-  and their infection-risk strata, which it does not by default. The Surveillance-Toolkit's reports know
-  both from their next release on; earlier reports fail a request that sends one.
+  and their infection-risk strata, which it does not by default.
 - The same endpoints take `includeInfectiousAgentSpeciesTable`, whether the report shows the table of the
   infectious agents at every rank down to the species, which it does not by default. The reports' preset
   `full` switches it on.
@@ -55,8 +62,8 @@ product's own changelog, and here only as the pin that carries it.
   class or gestational-age range that lacks tables has to be deleted and uploaded again, and so has the
   overall dataset that belongs to it.
 - The parameters endpoint of the Partner Report states `true` as the default of
-  `includeAntibioticUtilisationTable` and `includeSecondaryBsiRateTable`, as the reports' next release
-  has it; both were `false`.
+  `includeAntibioticUtilisationTable` and `includeSecondaryBsiRateTable`, as the baked reports have it;
+  both were `false`.
 - The image runs Quarto 1.11.9 in place of 1.10.18; both bundle Pandoc 3.10. Three of the changes in
   [Quarto's changelog](https://github.com/quarto-dev/quarto-cli/blob/v1.11.9/news/changelog-1.11.md)
   bear on the reports. Quarto's LaTeX template defines `\komascript_documentmetadata_test:` when
@@ -102,9 +109,7 @@ product's own changelog, and here only as the pin that carries it.
 
 - `sparseDataThreshold` is no longer a parameter of a Partner- or Reference-Report request: the two
   parameters endpoints no longer offer it, and a report rendered from a request that still sends it
-  uses the threshold the report itself holds. The reports' sources in the Surveillance-Toolkit have
-  dropped the parameter as well; the service renders on a reports release carrying that change once
-  `pinned-sources.yml` names one.
+  uses the threshold the report itself holds. The baked reports have dropped the parameter as well.
 
 ### Fixed
 
@@ -362,7 +367,8 @@ product's own changelog, and here only as the pin that carries it.
   case-sensitively as an enum whose names are capitalized; it now accepts the lowercase tokens the
   app sends.
 
-[Unreleased]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.2.0...v0.3.0
