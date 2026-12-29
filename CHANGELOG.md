@@ -111,7 +111,8 @@ product's own changelog, and here only as the pin that carries it.
 - The image build stops, naming the package, when a TeX package the reports need, or one of its
   dependencies, is not installed. `tlmgr install` reports success when installing a package fails, as
   when its download breaks off, so such a build passed and its image rendered no PDF. The build first
-  installs what is missing a second time, after a pause of 30 seconds.
+  installs the packages a second time, after a pause of 30 seconds, where one is missing or where the
+  archive did not give its list of them.
 
 ### Security
 

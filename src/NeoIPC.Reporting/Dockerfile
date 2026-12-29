@@ -374,9 +374,10 @@ USER $APP_UID
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
 # sanity build of the pull-request workflow proves it fails, on this stage, once a dependency is removed.
 #
-# The archive drops single downloads, so what the check finds missing is installed a second time after a pause:
-# tlmgr expands the requested packages' dependencies on every run and installs those that are not there. The second
-# check decides.
+# The archive drops single downloads: of a package, which the check then finds missing, or of its list of packages, on
+# which `tlmgr install` itself fails. After either, the packages are installed a second time after a pause: tlmgr
+# expands the requested packages' dependencies on every run and installs those that are not there. The second check
+# decides.
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
@@ -387,8 +388,7 @@ RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
         selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
         xurl' && \
     "$tlmgr" option repository https://texlive.info/tlnet-archive/${TINYTEX_TLNET_SNAPSHOT}/tlnet && \
-    "$tlmgr" install $packages && \
-    { check-tex-packages "$tlmgr" $packages || \
+    { { "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; } || \
         { sleep 30 && "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; }; }
 
 # ----------------------------------------------------------------------------
