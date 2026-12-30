@@ -15,20 +15,55 @@ product's own changelog, and here only as the pin that carries it.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+- The image bakes the reports at `reports-v0.4.0-alpha` and neoipcr at `v0.0.0.9009`, in place of
+  `reports-v0.3.0-alpha` and `v0.0.0.9008`. What those carry is in their own changelogs. The Partner
+  Report compares nothing with a reference dataset that an earlier neoipcr calculated, and its tables
+  say so, so the stored reference datasets have to be calculated again with this neoipcr and uploaded
+  after the service is updated.
+
 ### Added
 
-- The image installs `pdflscape`, which the Surveillance-Toolkit's reports load from their next release
-  on to set their widest infectious-agent table on a landscape page. Without it, a PDF render of those
-  reports fails, since the image installs no TeX package at render time.
+- `GET` and `POST /partner-report` and `GET /reference-report` take two parameters for the table of
+  surgical site infections per 100 procedures: `includeSsiRateTable`, whether the report shows it, which
+  it does by default, and `includeSsiRateGroupsAndStrata`, whether the table adds the procedure groups
+  and their infection-risk strata, which it does not by default.
+- The same endpoints take `includeInfectiousAgentSpeciesTable`, whether the report shows the table of the
+  infectious agents at every rank down to the species, which it does not by default. The reports' preset
+  `full` switches it on.
 - The image ships `THIRD_PARTY_NOTICES.md` beside the service, carrying the licence text of every
   package that the published output's dependency manifest lists; MIT asks the copyright and
   permission notice to accompany every copy of the software, and a published image is a copy. A unit
   test fails the build whose published output lists a package with no entry in that file, names a
   package that no longer ships, or gives one package two entries, and the same test holds the
   image's own build stage to copying the file into the image.
+- The image carries the reports' `VERSION` and `CHANGELOG.md` beside them, in `/toolkit/reports`, so that a
+  report can tell the release it comes from.
 
 ### Changed
 
+- `GET /reference-report` prints for a birth-weight class or gestational-age range only the tables and
+  figures that the reports' preset for such a group, `class-range-edition`, and their defaults show,
+  whatever the request asks for. neoipcr leaves the tables that such a report does not print out of the
+  group's dataset, all but the summary of the validation, and the report would stop at the first of them.
+  A table or figure that the request switches off stays off. This holds for a stored dataset that lacks
+  tables and for a live report with a birth-weight or gestational-age limit; earlier versions of neoipcr
+  left no table out of a class's dataset, and for one of theirs the request decides as before.
+- `GET /partner-report` against the reference dataset of a birth-weight class or gestational-age range
+  also hands the report the overall reference dataset, from which it takes the network's design effects
+  for the confidence intervals of figures that few infants carry. Among the stored datasets over all
+  infants that record the same settings, the reporting period, the countries, and the sparse-data
+  threshold among them, the service takes the one from the same import, or else the newest, and logs
+  which; without one the report is made as before.
+- An upload to `POST /admin/reference-data` records whether the dataset lacks tables, a digest of its
+  settings, and the time of its import, by which the two changes above treat stored datasets. A dataset
+  that was uploaded to an earlier version of this service records none of them: one of a birth-weight
+  class or gestational-age range that lacks tables has to be deleted and uploaded again, and so has the
+  overall dataset that belongs to it.
+- The parameters endpoint of the Partner Report states `true` as the default of
+  `includeAntibioticUtilisationTable` and `includeSecondaryBsiRateTable`, as the baked reports have it;
+  both were `false`.
 - The image runs Quarto 1.11.9 in place of 1.10.18; both bundle Pandoc 3.10. Three of the changes in
   [Quarto's changelog](https://github.com/quarto-dev/quarto-cli/blob/v1.11.9/news/changelog-1.11.md)
   bear on the reports. Quarto's LaTeX template defines `\komascript_documentmetadata_test:` when
@@ -74,15 +109,20 @@ product's own changelog, and here only as the pin that carries it.
 
 - `sparseDataThreshold` is no longer a parameter of a Partner- or Reference-Report request: the two
   parameters endpoints no longer offer it, and a report rendered from a request that still sends it
-  uses the threshold the report itself holds. The reports' sources in the Surveillance-Toolkit have
-  dropped the parameter as well; the service renders on a reports release carrying that change once
-  `pinned-sources.yml` names one.
+  uses the threshold the report itself holds. The baked reports have dropped the parameter as well.
 
 ### Fixed
 
+- A PDF renders in every language that the service knows a locale for: Estonian, German, Greek, Italian,
+  Spanish, and Turkish beside English. The image had babel's packages for them without their hyphenation
+  patterns, and for Greek without its font encoding, so each such render ended with an error. No
+  deployment was affected that offers the reports in English alone, as `RenderReadyLanguages` does unless
+  it is set.
 - The image build stops, naming the package, when a TeX package the reports need, or one of its
   dependencies, is not installed. `tlmgr install` reports success when installing a package fails, as
-  when its download breaks off, so such a build passed and its image rendered no PDF.
+  when its download breaks off, so such a build passed and its image rendered no PDF. The build first
+  installs the packages a second time, after a pause of 30 seconds, where one is missing or where the
+  archive did not give its list of them.
 
 ### Security
 
@@ -327,7 +367,8 @@ product's own changelog, and here only as the pin that carries it.
   case-sensitively as an enum whose names are capitalized; it now accepts the lowercase tokens the
   app sends.
 
-[Unreleased]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.2.0...v0.3.0

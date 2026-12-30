@@ -33,9 +33,10 @@ namespace NeoIPC.Reporting;
 ///   <item><description><c>../common/</c>, <c>../filters/</c>, <c>../logos/</c>
 ///   — top-level shared sibling dirs of <see cref="ReportingOptions.ReportsSourceDir"/>
 ///   are surfaced as single dir-symlinks under <c>render_xxx/reports/</c>.</description></item>
-///   <item><description><c>../common.yaml</c>, <c>../common.&lt;lang&gt;.yaml</c>
-///   — top-level files of the source dir are surfaced as file-symlinks
-///   under <c>render_xxx/reports/</c>.</description></item>
+///   <item><description><c>../common.yaml</c>, <c>../common.&lt;lang&gt;.yaml</c>,
+///   <c>../VERSION</c>, <c>../CHANGELOG.md</c> — top-level files of the
+///   source dir are surfaced as file-symlinks under
+///   <c>render_xxx/reports/</c>.</description></item>
 ///   <item><description><c>../../glossary.yaml</c>, <c>../../glossary.&lt;lang&gt;.yaml</c>
 ///   — the toolkit-root glossary files (one level above the source dir)
 ///   are surfaced as file-symlinks under <c>render_xxx/</c>. Optional;

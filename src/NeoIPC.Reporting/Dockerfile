@@ -152,6 +152,8 @@ RUN pwsh -NoProfile -File ./scripts/Invoke-Localization.ps1 -Update -NonInteract
 # Strip step. Keep what the runtime actually needs:
 #   /toolkit-output/glossary*.yaml         (matches ../../glossary*.yaml reach)
 #   /toolkit-output/reports/<top-level>    (common.yaml, common.<lang>.yaml)
+#   /toolkit-output/reports/{VERSION,CHANGELOG.md}   (from which a report can
+#                                           tell the release it comes from)
 #   /toolkit-output/reports/{common,filters,logos}/  (shared sibling dirs)
 #   /toolkit-output/reports/<Report>/      (one dir per report — both the
 #                                           Quarto QMD set and the
@@ -159,7 +161,8 @@ RUN pwsh -NoProfile -File ./scripts/Invoke-Localization.ps1 -Update -NonInteract
 # Drop everything else (PO sources, scripts/, tools/po4a/, doc/, metadata/,
 # tests, sample-data, READMEs, .git*). The "if [ ... ]; then ... fi" form
 # returns 0 when the condition is false, so the for loops complete with
-# exit 0 even when some entries don't match.
+# exit 0 even when some entries don't match. VERSION and CHANGELOG.md are
+# copied without it: a build whose toolkit lacks one of them fails here.
 RUN set -eu; \
     mkdir -p /toolkit-output/reports; \
     for f in glossary*.yaml; do \
@@ -168,6 +171,7 @@ RUN set -eu; \
     for f in reports/common*.yaml; do \
         if [ -e "$f" ]; then cp "$f" /toolkit-output/reports/; fi; \
     done; \
+    cp reports/VERSION reports/CHANGELOG.md /toolkit-output/reports/; \
     for dir in reports/common reports/filters reports/logos; do \
         if [ -d "$dir" ]; then cp -r "$dir" /toolkit-output/reports/; fi; \
     done; \
@@ -366,21 +370,34 @@ USER $APP_UID
 # present at build time — the runtime image's minimal Perl (perl-base, no File::Find) cannot run tlmgr, so
 # there is deliberately no render-time auto-install fallback.
 #
+# Two needs of the languages are no dependencies of their babel-* packages in TeX Live, so they are named as well. Every
+# language beside English needs its hyphen-* package: without the patterns the PDF is written all the same, but Quarto
+# reads babel's message in the log, tries to install the package, and ends the render with an error, as tlmgr cannot
+# run. babel-greek asks for the patterns of ancient Greek as well, which hyphen-ancientgreek has, and stops LuaLaTeX
+# without greek-fontenc.
+#
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
 # sanity build of the pull-request workflow proves it fails, on this stage, once a dependency is removed.
+#
+# The archive drops single downloads: of a package, which the check then finds missing, or of its list of packages, on
+# which `tlmgr install` itself fails. After either, the packages are installed a second time after a pause: tlmgr
+# expands the requested packages' dependencies on every run and installs those that are not there. The second check
+# decides.
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
     packages='anyfontsize babel babel-english babel-estonian babel-german \
         babel-greek babel-italian babel-spanish babel-turkish caption \
-        colorprofiles colortbl fontawesome5 footnotehyper koma-script latex-lab \
-        luamml luatexbase microtype multirow parskip pdfcol pdflscape pdfmanagement placeins \
+        colorprofiles colortbl fontawesome5 footnotehyper greek-fontenc \
+        hyphen-ancientgreek hyphen-estonian hyphen-german hyphen-greek hyphen-italian \
+        hyphen-spanish hyphen-turkish koma-script latex-lab \
+        luamml luatexbase microtype multirow parskip pdfcol pdfmanagement placeins \
         selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
         xurl' && \
     "$tlmgr" option repository https://texlive.info/tlnet-archive/${TINYTEX_TLNET_SNAPSHOT}/tlnet && \
-    "$tlmgr" install $packages && \
-    check-tex-packages "$tlmgr" $packages
+    { { "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; } || \
+        { sleep 30 && "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; }; }
 
 # ----------------------------------------------------------------------------
 # Stage: Quarto (only the linux-amd64 binaries we need).
@@ -621,6 +638,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 #     glossary*.yaml
 #     reports/
 #       common*.yaml
+#       VERSION, CHANGELOG.md        (the reports' release)
 #       common/, filters/, logos/    (shared sibling dirs)
 #       <Report>/                    (one dir per report)
 COPY --from=reports-builder /toolkit-output /toolkit
