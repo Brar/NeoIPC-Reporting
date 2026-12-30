@@ -5,9 +5,11 @@ using NUnit.Framework;
 namespace NeoIPC.Reporting.Tests;
 
 /// <summary>
-/// The two files beside the reports from which a report can tell the release
-/// it comes from: <c>VERSION</c> names the last one, and <c>CHANGELOG.md</c>
-/// says whether anything has changed since.
+/// What the reports in the image read beside their own sources. From two files a
+/// report can tell the release it comes from: <c>VERSION</c> names the last one,
+/// and <c>CHANGELOG.md</c> says whether anything has changed since. From
+/// <c>common/list-names.&lt;language&gt;.yaml</c> it takes the names of the
+/// antibiotics and the infectious agents in its language.
 /// </summary>
 /// <remarks>
 /// Runs the image <see cref="SmokeTestImage"/> resolves, as
@@ -43,12 +45,14 @@ public class ReportSourcesInImageTests
         if (_container is not null) await _container.DisposeAsync();
     }
 
-    async Task<string> Read(string path)
+    async Task<string> Run(params string[] command)
     {
-        var result = await _container!.ExecAsync(["cat", path]);
+        var result = await _container!.ExecAsync(command);
         Assert.That(result.ExitCode, Is.Zero, result.Stderr);
         return result.Stdout;
     }
+
+    Task<string> Read(string path) => Run("cat", path);
 
     [Test]
     public async Task TheReportsInTheImage_NameTheirRelease()
@@ -59,5 +63,31 @@ public class ReportSourcesInImageTests
 
         Assert.That(headings, Has.Some.StartsWith($"## [{version}] - "),
             "the changelog describes the release that VERSION names");
+    }
+
+    // The image's build writes the files, which the toolkit's repository does
+    // not hold, and a report that finds none prints the English names and only
+    // logs that it did.
+    [Test]
+    public async Task TheReportsInTheImage_FindTheListsNamesInEveryLanguageTheyAreTranslatedInto()
+    {
+        var translations = await Run("find", "/toolkit/reports", "-mindepth", "2", "-maxdepth", "2",
+            "-name", "*-Report.*.qmd");
+        var languages = translations.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(path => path.Split('.')[^2])
+            .Distinct()
+            .ToArray();
+        Assert.That(languages, Does.Contain("de"), translations);
+
+        foreach (var language in languages)
+        {
+            // R's yaml reads a file in the encoding of the locale, which only a render sets.
+            var counts = await Run("env", "LC_ALL=C.UTF-8", "Rscript", "--vanilla", "-e",
+                $"names <- yaml::read_yaml('/toolkit/reports/common/list-names.{language}.yaml'); "
+                + "cat(length(names$antibiotics), length(names$infectious_agents))");
+
+            Assert.That(counts.Split(' ').Select(int.Parse).ToArray(), Has.Length.EqualTo(2).And.All.Positive,
+                $"the names of the antibiotics and of the infectious agents in '{language}'");
+        }
     }
 }

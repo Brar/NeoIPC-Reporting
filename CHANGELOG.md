@@ -108,6 +108,11 @@ product's own changelog, and here only as the pin that carries it.
 
 ### Fixed
 
+- A PDF renders in every language that the service knows a locale for: Estonian, German, Greek, Italian,
+  Spanish, and Turkish beside English. The image had babel's packages for them without their hyphenation
+  patterns, and for Greek without its font encoding, so each such render ended with an error. No
+  deployment was affected that offers the reports in English alone, as `RenderReadyLanguages` does unless
+  it is set.
 - The image build stops, naming the package, when a TeX package the reports need, or one of its
   dependencies, is not installed. `tlmgr install` reports success when installing a package fails, as
   when its download breaks off, so such a build passed and its image rendered no PDF. The build first

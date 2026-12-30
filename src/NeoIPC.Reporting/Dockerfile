@@ -370,6 +370,12 @@ USER $APP_UID
 # present at build time — the runtime image's minimal Perl (perl-base, no File::Find) cannot run tlmgr, so
 # there is deliberately no render-time auto-install fallback.
 #
+# Two needs of the languages are no dependencies of their babel-* packages in TeX Live, so they are named as well. Every
+# language beside English needs its hyphen-* package: without the patterns the PDF is written all the same, but Quarto
+# reads babel's message in the log, tries to install the package, and ends the render with an error, as tlmgr cannot
+# run. babel-greek asks for the patterns of ancient Greek as well, which hyphen-ancientgreek has, and stops LuaLaTeX
+# without greek-fontenc.
+#
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
 # sanity build of the pull-request workflow proves it fails, on this stage, once a dependency is removed.
@@ -383,7 +389,9 @@ RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
     packages='anyfontsize babel babel-english babel-estonian babel-german \
         babel-greek babel-italian babel-spanish babel-turkish caption \
-        colorprofiles colortbl fontawesome5 footnotehyper koma-script latex-lab \
+        colorprofiles colortbl fontawesome5 footnotehyper greek-fontenc \
+        hyphen-ancientgreek hyphen-estonian hyphen-german hyphen-greek hyphen-italian \
+        hyphen-spanish hyphen-turkish koma-script latex-lab \
         luamml luatexbase microtype multirow parskip pdfcol pdfmanagement placeins \
         selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
         xurl' && \
