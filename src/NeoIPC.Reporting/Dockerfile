@@ -374,7 +374,7 @@ USER $APP_UID
 # language beside English needs its hyphen-* package: without the patterns the PDF is written all the same, but Quarto
 # reads babel's message in the log, tries to install the package, and ends the render with an error, as tlmgr cannot
 # run. babel-greek asks for the patterns of ancient Greek as well, which hyphen-ancientgreek has, and stops LuaLaTeX
-# without greek-fontenc.
+# without greek-fontenc. Afrikaans has patterns of its own and no babel-* package: babel-dutch supports it.
 #
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
@@ -387,11 +387,13 @@ USER $APP_UID
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
-    packages='anyfontsize babel babel-english babel-estonian babel-german \
-        babel-greek babel-italian babel-spanish babel-turkish caption \
+    packages='anyfontsize babel babel-dutch babel-english babel-estonian babel-french \
+        babel-german babel-greek babel-italian babel-lithuanian babel-spanish \
+        babel-swedish babel-turkish babel-ukrainian caption \
         colorprofiles colortbl fontawesome5 footnotehyper greek-fontenc \
-        hyphen-ancientgreek hyphen-estonian hyphen-german hyphen-greek hyphen-italian \
-        hyphen-spanish hyphen-turkish koma-script latex-lab \
+        hyphen-afrikaans hyphen-ancientgreek hyphen-dutch hyphen-estonian hyphen-french \
+        hyphen-german hyphen-greek hyphen-italian hyphen-lithuanian hyphen-spanish \
+        hyphen-swedish hyphen-turkish hyphen-ukrainian koma-script latex-lab \
         luamml luatexbase microtype multirow parskip pdfcol pdfmanagement placeins \
         selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
         xurl' && \
@@ -506,7 +508,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get -qq install --no-install-recommends \
         fonts-noto-core \
         locales && \
-    locale-gen de_DE.UTF-8 el_GR.UTF-8 en_GB.UTF-8 es_ES.UTF-8 et_EE.UTF-8 it_IT.UTF-8 tr_TR.UTF-8  # keep in sync with LocaleResolver.DefaultTerritories — an ungenerated locale crashes lualatex/tlmgr
+    # The locales of LocaleResolver.DefaultTerritories, to which a unit test holds this list: an
+    # ungenerated one crashes lualatex and tlmgr.
+    locale-gen \
+        af_ZA.UTF-8 de_DE.UTF-8 el_GR.UTF-8 en_GB.UTF-8 es_ES.UTF-8 et_EE.UTF-8 fr_FR.UTF-8 \
+        it_IT.UTF-8 lt_LT.UTF-8 nl_NL.UTF-8 sv_SE.UTF-8 tr_TR.UTF-8 uk_UA.UTF-8
 
 COPY --from=ebgaramond-downloader /ebgaramond/ /usr/share/fonts/opentype/ebgaramond/
 COPY --from=notosans-downloader /notosans/ /usr/share/fonts/opentype/notosans/

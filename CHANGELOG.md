@@ -15,6 +15,13 @@ product's own changelog, and here only as the pin that carries it.
 
 ## [Unreleased]
 
+### Added
+
+- The service can render reports in Afrikaans, Dutch, French, Lithuanian, Swedish, and Ukrainian, beside
+  English, Estonian, German, Greek, Italian, Spanish, and Turkish: the image carries each language's
+  locale and the TeX packages that its PDFs need. A deployment offers a report in one of them once its
+  `Reporting__RenderReadyLanguages` names the language and the report has a source in it.
+
 ## [0.6.0] - 2026-12-31
 
 - The image bakes the reports at `reports-v0.4.0-alpha` and neoipcr at `v0.0.0.9009`, in place of
