@@ -18,8 +18,9 @@
 #     every file it holds, so a bump changes only that ARG.
 #   * TINYTEX_TLNET_SNAPSHOT must track TINYTEX_VERSION: the archive day has to fall
 #     inside the window tlmgr accepts for the bundle — see the tinytex-builder stage.
-#     TINYTEX_BABEL_SNAPSHOT is a later day, for babel alone, and goes once a bundle
-#     and its archive day bring a babel of v26.15 or later themselves.
+#     TINYTEX_BABEL_SNAPSHOT is a later day, for babel alone, whose checksum stands in
+#     that stage as well. It goes once a bundle and its archive day bring a babel of
+#     v26.15 or later themselves.
 # ----------------------------------------------------------------------------
 ARG DOTNET_ASPNET_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0-resolute@sha256:e12b240891f34144edd813a11e86649dca6120165adfb5ad0a29bbde6753a975
 ARG DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-resolute@sha256:17d5b93701079599eb771cf72f2aaa45a5826d9802f2cfbae565fd2eecf72073
@@ -359,13 +360,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 ADD --chmod=644 --checksum=sha256:cf9a4d19742eeb6d54a3de91fb5df071360f23877cafa5b39893421b32ca6295 \
     https://github.com/rstudio/tinytex-releases/releases/download/v${TINYTEX_VERSION}/TinyTeX-1-linux-x86_64-v${TINYTEX_VERSION}.tar.xz \
     /tmp/TinyTeX.tar.xz
-# babel comes from a later day than the other packages. Up to v26.14 it ends LuaLaTeX with "Undefined control
-# sequence \bbl@afterload" where \DocumentMetadata names a language written in Cyrillic, as it does in every PDF/A
-# of a report in Ukrainian. v26.15 (r80853) has the repair, and no archive day brings it within the window above:
-# texlive.infra passes the bundle's in October 2026, before that version. This is the earliest day that has it.
-ADD --chmod=644 --checksum=sha256:2a26685f5896a409eece8315d1b394893ea64b3002d609ec3767dcec37f9644b \
-    https://texlive.info/tlnet-archive/${TINYTEX_BABEL_SNAPSHOT}/tlnet/archive/babel.tar.xz \
-    /tmp/babel.tar.xz
 USER $APP_UID
 # Pin tlmgr to the frozen tlnet snapshot chosen above instead of the rolling tlnet.yihui.org mirror. The
 # rolling mirror eventually advances texlive.infra past the bundle's, from which point `tlmgr install`
@@ -401,6 +395,12 @@ USER $APP_UID
 # which `tlmgr install` itself fails. After either, the packages are installed a second time after a pause: tlmgr
 # expands the requested packages' dependencies on every run and installs those that are not there. The second check
 # decides.
+#
+# babel then comes from a later day than the other packages. Up to v26.14 it ends LuaLaTeX with "Undefined control
+# sequence \bbl@afterload" where \DocumentMetadata names a language written in Cyrillic, as it does in every PDF/A
+# of a report in Ukrainian. v26.15 (r80853) has the repair, and no archive day brings it within the window above:
+# texlive.infra passes the bundle's in October 2026, before that version. TINYTEX_BABEL_SNAPSHOT is the earliest day
+# that has it. wget fetches the file, and no ADD, since the archive's server answers BuildKit with a web page.
 COPY --chmod=755 src/NeoIPC.Reporting/check-tex-packages.sh /usr/local/bin/check-tex-packages
 RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     tlmgr="$HOME/.TinyTeX/bin/x86_64-linux/tlmgr" && \
@@ -417,6 +417,9 @@ RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
     "$tlmgr" option repository https://texlive.info/tlnet-archive/${TINYTEX_TLNET_SNAPSHOT}/tlnet && \
     { { "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; } || \
         { sleep 30 && "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; }; } && \
+    babel=https://texlive.info/tlnet-archive/${TINYTEX_BABEL_SNAPSHOT}/tlnet/archive/babel.tar.xz && \
+    { wget -nv -O /tmp/babel.tar.xz "$babel" || { sleep 30 && wget -nv -O /tmp/babel.tar.xz "$babel"; }; } && \
+    echo "2a26685f5896a409eece8315d1b394893ea64b3002d609ec3767dcec37f9644b  /tmp/babel.tar.xz" | sha256sum -c - && \
     "$tlmgr" install --file /tmp/babel.tar.xz && \
     test "$("$tlmgr" info --only-installed --data localrev babel)" = 80853
 
