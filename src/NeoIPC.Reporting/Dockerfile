@@ -18,12 +18,15 @@
 #     every file it holds, so a bump changes only that ARG.
 #   * TINYTEX_TLNET_SNAPSHOT must track TINYTEX_VERSION: the archive day has to fall
 #     inside the window tlmgr accepts for the bundle — see the tinytex-builder stage.
+#     TINYTEX_BABEL_SNAPSHOT is a later day, for babel alone, and goes once a bundle
+#     and its archive day bring a babel of v26.15 or later themselves.
 # ----------------------------------------------------------------------------
 ARG DOTNET_ASPNET_IMAGE=mcr.microsoft.com/dotnet/aspnet:10.0-resolute@sha256:e12b240891f34144edd813a11e86649dca6120165adfb5ad0a29bbde6753a975
 ARG DOTNET_SDK_IMAGE=mcr.microsoft.com/dotnet/sdk:10.0-resolute@sha256:17d5b93701079599eb771cf72f2aaa45a5826d9802f2cfbae565fd2eecf72073
 ARG ALPINE_GIT_IMAGE=alpine/git:v2.54.0@sha256:6f3b5029566da8e90b24945933dcd806be866b64b1e706f51828bf84faccf21b
 ARG TINYTEX_VERSION=2026.09
 ARG TINYTEX_TLNET_SNAPSHOT=2026/08/31
+ARG TINYTEX_BABEL_SNAPSHOT=2026/10/30
 ARG QUARTO_VERSION=1.11.9
 # EB Garamond from the EBGaramond12 repository (github.com/octaviopardo/EBGaramond12, SIL OFL
 # 1.1), a commit of that repository: it has no releases.
@@ -337,6 +340,7 @@ FROM ${DOTNET_ASPNET_IMAGE} AS tinytex-builder
 ARG DEBIAN_FRONTEND=noninteractive
 ARG TINYTEX_VERSION
 ARG TINYTEX_TLNET_SNAPSHOT
+ARG TINYTEX_BABEL_SNAPSHOT
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean && \
@@ -355,6 +359,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 ADD --chmod=644 --checksum=sha256:cf9a4d19742eeb6d54a3de91fb5df071360f23877cafa5b39893421b32ca6295 \
     https://github.com/rstudio/tinytex-releases/releases/download/v${TINYTEX_VERSION}/TinyTeX-1-linux-x86_64-v${TINYTEX_VERSION}.tar.xz \
     /tmp/TinyTeX.tar.xz
+# babel comes from a later day than the other packages. Up to v26.14 it ends LuaLaTeX with "Undefined control
+# sequence \bbl@afterload" where \DocumentMetadata names a language written in Cyrillic, as it does in every PDF/A
+# of a report in Ukrainian. v26.15 (r80853) has the repair, and no archive day brings it within the window above:
+# texlive.infra passes the bundle's in October 2026, before that version. This is the earliest day that has it.
+ADD --chmod=644 --checksum=sha256:2a26685f5896a409eece8315d1b394893ea64b3002d609ec3767dcec37f9644b \
+    https://texlive.info/tlnet-archive/${TINYTEX_BABEL_SNAPSHOT}/tlnet/archive/babel.tar.xz \
+    /tmp/babel.tar.xz
 USER $APP_UID
 # Pin tlmgr to the frozen tlnet snapshot chosen above instead of the rolling tlnet.yihui.org mirror. The
 # rolling mirror eventually advances texlive.infra past the bundle's, from which point `tlmgr install`
@@ -374,11 +385,13 @@ USER $APP_UID
 # present at build time — the runtime image's minimal Perl (perl-base, no File::Find) cannot run tlmgr, so
 # there is deliberately no render-time auto-install fallback.
 #
-# Two needs of the languages are no dependencies of their babel-* packages in TeX Live, so they are named as well. Every
+# Three needs of the languages are no dependencies of their packages in TeX Live, so they are named as well. Every
 # language beside English needs its hyphen-* package: without the patterns the PDF is written all the same, but Quarto
 # reads babel's message in the log, tries to install the package, and ends the render with an error, as tlmgr cannot
 # run. babel-greek asks for the patterns of ancient Greek as well, which hyphen-ancientgreek has, and stops LuaLaTeX
-# without greek-fontenc. Afrikaans has patterns of its own and no babel-* package: babel-dutch supports it.
+# without greek-fontenc. The patterns of hyphen-ukrainian read a file of ruhyphen, without which tlmgr cannot rebuild
+# pdfTeX's formats and ends with an error. Afrikaans has patterns of its own and no babel-* package: babel-dutch
+# supports it.
 #
 # Nor does `tlmgr install` fail when installing a package does, so check-tex-packages.sh, whose comment says why,
 # then walks the requested packages' dependency closure and fails the build on a package missing. The Dockerfile
@@ -399,11 +412,13 @@ RUN tar xf /tmp/TinyTeX.tar.xz -C $HOME && \
         hyphen-german hyphen-greek hyphen-italian hyphen-lithuanian hyphen-spanish \
         hyphen-swedish hyphen-turkish hyphen-ukrainian koma-script latex-lab \
         luamml luatexbase microtype multirow parskip pdfcol pdfmanagement placeins \
-        selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
+        ruhyphen selnolig tagpdf tcolorbox tikzfill upquote wrapfig \
         xurl' && \
     "$tlmgr" option repository https://texlive.info/tlnet-archive/${TINYTEX_TLNET_SNAPSHOT}/tlnet && \
     { { "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; } || \
-        { sleep 30 && "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; }; }
+        { sleep 30 && "$tlmgr" install $packages && check-tex-packages "$tlmgr" $packages; }; } && \
+    "$tlmgr" install --file /tmp/babel.tar.xz && \
+    test "$("$tlmgr" info --only-installed --data localrev babel)" = 80853
 
 # ----------------------------------------------------------------------------
 # Stage: Quarto (only the linux-amd64 binaries we need).
