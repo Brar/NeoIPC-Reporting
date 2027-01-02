@@ -151,7 +151,11 @@ RUN pwsh -NoProfile -File ./scripts/Invoke-Localization.ps1 -Update -NonInteract
 
 # Strip step. Keep what the runtime actually needs:
 #   /toolkit-output/glossary*.yaml         (matches ../../glossary*.yaml reach)
-#   /toolkit-output/reports/<top-level>    (common.yaml, common.<lang>.yaml)
+#   /toolkit-output/reports/*.yaml         (the strings that the reports share:
+#                                           common, common-basics, and
+#                                           translation-notice, each with its
+#                                           <name>.<lang>.yaml; a report stops
+#                                           where one of the three is missing)
 #   /toolkit-output/reports/{VERSION,CHANGELOG.md}   (from which a report can
 #                                           tell the release it comes from)
 #   /toolkit-output/reports/{common,filters,logos}/  (shared sibling dirs)
@@ -168,7 +172,7 @@ RUN set -eu; \
     for f in glossary*.yaml; do \
         if [ -e "$f" ]; then cp "$f" /toolkit-output/; fi; \
     done; \
-    for f in reports/common*.yaml; do \
+    for f in reports/*.yaml; do \
         if [ -e "$f" ]; then cp "$f" /toolkit-output/reports/; fi; \
     done; \
     cp reports/VERSION reports/CHANGELOG.md /toolkit-output/reports/; \
@@ -643,7 +647,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 #   /toolkit/                 (toolkit root — read-only, owned by root)
 #     glossary*.yaml
 #     reports/
-#       common*.yaml
+#       *.yaml                       (the strings that the reports share)
 #       VERSION, CHANGELOG.md        (the reports' release)
 #       common/, filters/, logos/    (shared sibling dirs)
 #       <Report>/                    (one dir per report)
