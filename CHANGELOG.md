@@ -381,7 +381,8 @@ product's own changelog, and here only as the pin that carries it.
   case-sensitively as an enum whose names are capitalized; it now accepts the lowercase tokens the
   app sends.
 
-[Unreleased]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/NeoIPC/NeoIPC-Reporting/compare/v0.3.0...v0.4.0
