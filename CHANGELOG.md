@@ -15,6 +15,13 @@ product's own changelog, and here only as the pin that carries it.
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-02
+
+- The image bakes the reports at `reports-v0.5.0-alpha`, in place of `reports-v0.4.0-alpha`; neoipcr stays at
+  `v0.0.0.9009`, so the stored reference datasets stay valid. All reports come in ten languages beside
+  English, each with a notice that its translation is unofficial. What else the reports bring is in their own
+  changelog.
+
 ### Added
 
 - The service can render reports in Afrikaans, Dutch, French, Lithuanian, Swedish, and Ukrainian, beside
